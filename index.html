@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Personal Finance & Split Tracker</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <header>
+        <h1>Personal Finance & Split Tracker</h1>
+    </header>
+
+
+    <main>
+
+        <section>
+
+        <div id="cards-container">
+
+            <div class="card">Total Income
+            <p id="total-income" >₹0.00</p>
+            </div>
+
+            <div class="card">Total Expense
+            <p id="total-expense" >₹0.00</p>
+            </div>
+            
+            <div class="card">Net Balance
+            <p id="net-balance" >₹0.00</p>
+            </div>
+
+        </div>
+
+        <form action="#">
+
+            <label for="title">Title</label><input type="text" id="title">
+
+            <label for="amount">Amount</label><input type="number" id="amount">
+
+            <label for="type">Type</label><select name="" id="type">
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+            </select>
+
+            <button type="submit">Add Entry</button>
+            
+        </form>
+
+        <h3>Recent Transactions</h3>
+
+        <ul></ul>
+
+    </section>
+    </main>
+
+
+
+
+    
+    <script src="app.js"></script>
+</body>
+</html>
