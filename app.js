@@ -11,6 +11,48 @@ const totalIncomeInd = document.querySelector("#total-income");
 const totalExpenseInd = document.querySelector("#total-expense");
 const netBalanceInd = document.querySelector("#net-balance");
 
+let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
+
+function saveAndRender(){
+    localStorage.setItem("transactions", JSON.stringify(transactions));
+    list.innerHTML = "";
+    totalIncome = 0;
+    totalExpense = 0;
+    transactions.forEach(function (item) {
+        if(item.type === "income"){
+            totalIncome += item.amount;
+        } else {
+            totalExpense += item.amount;
+        }
+
+        const li = document.createElement("li");
+        const delBtn = document.createElement("button");
+        li.textContent = item.title + " - " + item.amount + " ";
+        delBtn.innerText = "Delete";
+        delBtn.dataset.id = item.id;
+
+        delBtn.addEventListener("click", function () {
+            transactions = transactions.filter(function (entry) {
+                return entry.id !== item.id;
+            });
+            saveAndRender();
+        })
+
+        li.appendChild(delBtn);
+        list.appendChild(li);
+    });
+
+    
+
+    updateSummary();
+}
+
+function updateSummary() {
+    totalIncomeInd.textContent = "₹" + totalIncome.toFixed(2);
+    totalExpenseInd.textContent = "₹" + totalExpense.toFixed(2);
+    netBalanceInd.textContent = "₹" + (totalIncome - totalExpense).toFixed(2);
+    }
+
 
 form.addEventListener("submit", function (event) {
     event.preventDefault();
@@ -18,48 +60,21 @@ form.addEventListener("submit", function (event) {
     console.log(amount.value);
     console.log(type.value);
 
-
-    const li = document.createElement("li");
-    li.textContent = title.value + " : " + amount.value + " " + type.value;
-
-    function updateSummary() {
-    totalIncomeInd.textContent = "₹" + totalIncome.toFixed(2);
-    totalExpenseInd.textContent = "₹" + totalExpense.toFixed(2);
-    netBalanceInd.textContent = "₹" + (totalIncome - totalExpense).toFixed(2);
-    }
+    
 
     if ((title.value.trim() != "") && (Number(amount.value) > 0)){
-        const entryAmount = Number(amount.value);
-        const entryType = type.value;
-        const entryId = Date.now();
 
+        const newTransactions = {
+            id: Date.now(),
+            title: title.value.trim(),
+            amount: Number(amount.value),
+            type: type.value
+        };
 
-        if(type.value === "income"){
-            totalIncome += Number(amount.value);
-        } else {
-            totalExpense += Number(amount.value);
-        }
+        transactions.push(newTransactions);
+        saveAndRender();
+        console.log(transactions);
 
-        const delBtn = document.createElement("button");
-        delBtn.textContent = "Delete";
-        delBtn.dataset.id = entryId;
-        
-
-        delBtn.addEventListener("click", function(){
-            if (entryType === "Income") {
-                totalIncome -= entryAmount;
-            } else {
-                totalExpense -= entryAmount;
-            }
-            li.remove();
-            updateSummary();
-        });
-
-        li.appendChild(delBtn);
-        list.appendChild(li);
-        updateSummary();
-
-        
         amount.value = "";
         title.value = "";
 
@@ -68,3 +83,5 @@ form.addEventListener("submit", function (event) {
     }
     
 });
+
+saveAndRender();
