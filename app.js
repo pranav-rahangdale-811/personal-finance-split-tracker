@@ -17,6 +17,10 @@ const totalIncomeInd = document.querySelector("#total-income");
 const totalExpenseInd = document.querySelector("#total-expense");
 const netBalanceInd = document.querySelector("#net-balance");
 
+const modal = document.querySelector("#transaction-modal");
+const openModalBtn = document.querySelector("#open-modal-btn");
+const closeModalBtn = document.querySelector("#close-modal-btn");
+
 
 // 2. Store application data
 let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
@@ -24,6 +28,7 @@ let transactions = JSON.parse(localStorage.getItem("transactions")) || [];
 let editingId = null;
 let activeFilter = "all";
 let searchQuery = "";
+let financeChart = null;
 
 
 // 3. Save data in LocalStorage
@@ -31,6 +36,44 @@ function saveTransactions() {
     localStorage.setItem("transactions", JSON.stringify(transactions));
 }
 
+
+function renderFinanceChart(totalIncome, totalExpense) {
+    const chartCanvas = document.querySelector("#finance-chart");
+    if (!chartCanvas || typeof Chart === "undefined") return;
+
+    const hasData = totalIncome > 0 || totalExpense > 0;
+    const chartValues = hasData ? [totalIncome, totalExpense] : [1, 1];
+    const chartColors = hasData
+        ? ["#10b981", "#f43f5e"]
+        : ["rgba(148, 163, 184, 0.2)", "rgba(148, 163, 184, 0.2)"];
+
+    if (!financeChart) {
+        financeChart = new Chart(chartCanvas, {
+            type: "doughnut",
+            data: {
+                labels: ["Income", "Expense"],
+                datasets: [{
+                    data: chartValues,
+                    backgroundColor: chartColors,
+                    borderWidth: 0
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        labels: { color: "#334155", font: { weight: "600" } }
+                    }
+                }
+            }
+        });
+        return;
+    }
+
+    financeChart.data.datasets[0].data = chartValues;
+    financeChart.data.datasets[0].backgroundColor = chartColors;
+    financeChart.update();
+}
 
 // 4. Update summary cards
 function updateSummary() {
@@ -50,7 +93,12 @@ function updateSummary() {
     totalIncomeInd.textContent = "₹" + totalIncome.toFixed(2);
     totalExpenseInd.textContent = "₹" + totalExpense.toFixed(2);
     netBalanceInd.textContent = "₹" + (totalIncome - totalExpense).toFixed(2);
+
+    renderFinanceChart(totalIncome, totalExpense);
 }
+
+
+
 
 
 // 5. Show transactions on screen
@@ -125,6 +173,23 @@ function cancelEditing() {
     cancelBtn.style.display = "none";
 }
 
+//
+function openModal() {
+    modal.classList.remove("d-none");
+    modal.classList.add("d-flex");
+}
+
+//
+function closeModal() {
+    modal.classList.add("d-none");
+    modal.classList.remove("d-flex");
+    cancelEditing();
+}
+
+//
+openModalBtn.addEventListener("click", openModal);
+closeModalBtn.addEventListener("click", closeModal);
+
 
 // 8. Add or update transaction
 form.addEventListener("submit", function (event) {
@@ -157,7 +222,7 @@ form.addEventListener("submit", function (event) {
         transactions.push(transaction);
     }
 
-    cancelEditing();
+    closeModal();
     refreshApp();
 });
 
@@ -197,12 +262,13 @@ list.addEventListener("click", function (event) {
         formHeading.textContent = "Edit Transaction";
         submitBtn.textContent = "Update Entry";
         cancelBtn.style.display = "inline-block";
+        openModal();
     }
 });
 
 
 // 10. Cancel editing
-cancelBtn.addEventListener("click", cancelEditing);
+cancelBtn.addEventListener("click", closeModal);
 
 
 // 11. Search transactions
@@ -223,3 +289,12 @@ filterContainer.addEventListener("click", function (event) {
 
 // 13. Initial screen
 refreshApp();
+
+
+//
+modal.addEventListener("click", function (event) {
+    console.log("Clicked", event.target);
+    if (event.target === modal) {
+        closeModal();
+    }
+});

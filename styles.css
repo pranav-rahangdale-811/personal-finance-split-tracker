@@ -1,36 +1,81 @@
-:root {
-    --bg-canvas: #f4f6f9;
-    --surface: #ffffff;
-    --text-muted-custom: #64748b;
-}
-
 body {
-    background-color: var(--bg-canvas);
-    color: #0f172a;
+    background-color: #cfd5d1;
+    color: #1f292e;
 }
 
-.dashboard-header {
-    background: linear-gradient(135deg, #0f172a 0%, #1e293b 60%, #1d4ed8 140%);
+header.bg-dark {
+    background-color: #2f3e46 !important;
+    border-bottom: 1px solid #222e35;
 }
 
-.summary-card,
-.panel-card {
-    background-color: var(--surface);
-    border: 0;
-    border-radius: 12px;
-    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
-    transition: transform 0.15s ease, box-shadow 0.15s ease;
+.card {
+    background-color: #e6eae8;
+    border: 1px solid #b8c1bc;
+    border-radius: 10px;
+    color: #1f292e;
 }
 
-.summary-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+.card .text-muted {
+    color: #526066 !important;
 }
 
-.amount-figure {
-    font-variant-numeric: tabular-nums;
+.list-group-item {
+    background-color: #e6eae8;
+    border-color: #c2cbc6;
+    color: #1f292e;
+}
+
+.list-group-item:hover {
+    background-color: #dce2df;
+}
+
+.btn-primary {
+    background-color: #2f5d62;
+    border-color: #2f5d62;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+    background-color: #24494d;
+    border-color: #24494d;
+}
+
+.btn-outline-secondary {
+    color: #2f3e46;
+    border-color: #9aa6a0;
+}
+
+.btn-outline-secondary:hover {
+    background-color: #d5dcd8;
+    border-color: #7d8b84;
+    color: #1f292e;
+}
+
+.form-control,
+.form-select {
+    background-color: #f0f3f1;
+    border-color: #aeb8b3;
+    color: #1f292e;
+}
+
+.form-control:focus,
+.form-select:focus {
+    background-color: #f7f9f8;
+    border-color: #2f5d62;
+    box-shadow: 0 0 0 0.2rem rgba(47, 93, 98, 0.2);
 }
 
 .search-box {
     max-width: 260px;
+}
+
+.modal-backdrop-box {
+    position: fixed;
+    inset: 0;
+    background-color: rgba(31, 41, 46, 0.55);
+    z-index: 1050;
+}
+
+.modal-box {
+    max-width: 480px;
 }
