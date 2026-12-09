@@ -1,16 +1,18 @@
 // Base URL for the SplitLedger backend REST API
 const API_URL = "http://localhost:3000/api/transactions";
 
-// DOM references for form, list, filters, summary cards, and modal
+// 1. DOM Element References
 const form = document.querySelector("form");
 const title = document.querySelector("#title");
 const amount = document.querySelector("#amount");
 const type = document.querySelector("#type");
+const category = document.querySelector("#category");
 const splitCount = document.querySelector("#split-count");
 const list = document.querySelector("#transaction-list");
 
 const searchInput = document.querySelector("#search-input");
 const filterContainer = document.querySelector("#filter-buttons");
+const categoryFilter = document.querySelector("#category-filter");
 
 const submitBtn = form.querySelector('button[type="submit"]');
 const formHeading = document.querySelector("#form-heading");
@@ -24,14 +26,15 @@ const modal = document.querySelector("#transaction-modal");
 const openModalBtn = document.querySelector("#open-modal-btn");
 const closeModalBtn = document.querySelector("#close-modal-btn");
 
-// Application state
+// 2. Application State
 let transactions = [];
 let editingId = null;
 let activeFilter = "all";
+let activeCategory = "all";
 let searchQuery = "";
 let financeChart = null;
 
-// Creates or updates the Income vs Expense doughnut chart
+// 3. Summary Cards & Monochrome Theme Chart
 function renderFinanceChart(totalIncome, totalExpense) {
     const chartCanvas = document.querySelector("#finance-chart");
     if (!chartCanvas || typeof Chart === "undefined") return;
@@ -39,25 +42,50 @@ function renderFinanceChart(totalIncome, totalExpense) {
     const hasData = totalIncome > 0 || totalExpense > 0;
     const chartValues = hasData ? [totalIncome, totalExpense] : [1, 1];
     const chartColors = hasData
-        ? ["#10b981", "#f43f5e"]
-        : ["rgba(148, 163, 184, 0.2)", "rgba(148, 163, 184, 0.2)"];
+        ? ["#111111", "#9e9e9e"]
+        : ["#e0e0e0", "#ececec"];
 
     if (!financeChart) {
         financeChart = new Chart(chartCanvas, {
             type: "doughnut",
             data: {
-                labels: ["Income", "Expense"],
+                labels: ["INCOME", "EXPENSE"],
                 datasets: [{
                     data: chartValues,
                     backgroundColor: chartColors,
-                    borderWidth: 0
+                    borderColor: "#f2f2f2",
+                    borderWidth: 3,
+                    hoverOffset: 6
                 }]
             },
             options: {
                 responsive: true,
+                cutout: "66%",
                 plugins: {
                     legend: {
-                        labels: { color: "#334155", font: { weight: "600" } }
+                        position: "bottom",
+                        labels: {
+                            color: "#111111",
+                            boxWidth: 12,
+                            boxHeight: 12,
+                            padding: 16,
+                            font: {
+                                family: "Satoshi, system-ui, sans-serif",
+                                size: 12,
+                                weight: "700"
+                            }
+                        }
+                    },
+                    tooltip: {
+                        enabled: hasData,
+                        backgroundColor: "#111111",
+                        titleColor: "#f6f6f6",
+                        bodyColor: "#f6f6f6",
+                        padding: 10,
+                        cornerRadius: 0,
+                        callbacks: {
+                            label: (ctx) => ` ${ctx.label}: ₹${Number(ctx.raw).toFixed(2)}`
+                        }
                     }
                 }
             }
@@ -67,10 +95,10 @@ function renderFinanceChart(totalIncome, totalExpense) {
 
     financeChart.data.datasets[0].data = chartValues;
     financeChart.data.datasets[0].backgroundColor = chartColors;
+    financeChart.options.plugins.tooltip.enabled = hasData;
     financeChart.update();
 }
 
-// Calculates split-aware totals, updates summary cards, and refreshes the chart
 function updateSummary() {
     let totalIncome = 0;
     let totalExpense = 0;
@@ -91,7 +119,7 @@ function updateSummary() {
     renderFinanceChart(totalIncome, totalExpense);
 }
 
-// Renders filtered and searched transactions into the UI list
+// 4. List Rendering with Type, Split, Category & Search Filters
 function renderTransactions() {
     list.innerHTML = "";
 
@@ -99,6 +127,9 @@ function renderTransactions() {
         if (activeFilter === "income" && item.type !== "income") return;
         if (activeFilter === "expense" && item.type !== "expense") return;
         if (activeFilter === "split" && (item.splitCount || 1) <= 1) return;
+
+        const itemCategory = item.category || "general";
+        if (activeCategory !== "all" && itemCategory !== activeCategory) return;
 
         if (!item.title.toLowerCase().includes(searchQuery.trim().toLowerCase())) {
             return;
@@ -110,21 +141,21 @@ function renderTransactions() {
             : "";
 
         const li = document.createElement("li");
-        li.className = "list-group-item d-flex justify-content-between align-items-center px-0 py-3";
 
         const details = document.createElement("span");
-        details.textContent = `${item.title} - ₹${item.amount} (${item.type})${splitLabel}`;
+        details.textContent = `${item.title} - ₹${item.amount} [${itemCategory}] (${item.type})${splitLabel}`;
 
         const buttons = document.createElement("div");
         const txId = item._id || item.id;
 
         const editBtn = document.createElement("button");
-        editBtn.className = "btn btn-sm btn-outline-primary me-2";
+        editBtn.className = "btn-secondary";
         editBtn.textContent = "Edit";
         editBtn.dataset.editId = txId;
+        editBtn.style.marginRight = "8px";
 
         const deleteBtn = document.createElement("button");
-        deleteBtn.className = "btn btn-sm btn-outline-danger";
+        deleteBtn.className = "btn-secondary";
         deleteBtn.textContent = "Delete";
         deleteBtn.dataset.id = txId;
 
@@ -136,36 +167,32 @@ function renderTransactions() {
     });
 }
 
-// Re-renders summary cards and transaction list together
 function refreshApp() {
     updateSummary();
     renderTransactions();
 }
 
-// Resets the transaction form back to "Add" mode
+// 5. Modal & Form Reset Helpers
 function cancelEditing() {
     editingId = null;
     form.reset();
+    category.value = "general";
     splitCount.value = "1";
     formHeading.textContent = "Add Transaction";
     submitBtn.textContent = "Add Entry";
     cancelBtn.style.display = "none";
 }
 
-// Opens the transaction modal
 function openModal() {
-    modal.classList.remove("d-none");
-    modal.classList.add("d-flex");
+    modal.classList.remove("hidden");
 }
 
-// Closes the transaction modal and resets edit state
 function closeModal() {
-    modal.classList.add("d-none");
-    modal.classList.remove("d-flex");
+    modal.classList.add("hidden");
     cancelEditing();
 }
 
-// Fetches all saved transactions from the backend and updates the UI
+// 6. Backend API Operations (GET, POST, PUT, DELETE)
 async function fetchTransactions() {
     try {
         const response = await fetch(API_URL);
@@ -179,7 +206,6 @@ async function fetchTransactions() {
     }
 }
 
-// Modal and control event listeners
 openModalBtn.addEventListener("click", openModal);
 closeModalBtn.addEventListener("click", closeModal);
 cancelBtn.addEventListener("click", closeModal);
@@ -190,7 +216,6 @@ modal.addEventListener("click", (event) => {
     }
 });
 
-// Creates (POST) or updates (PUT) a transaction in MongoDB on form submit
 form.addEventListener("submit", async (event) => {
     event.preventDefault();
 
@@ -207,12 +232,12 @@ form.addEventListener("submit", async (event) => {
         title: cleanTitle,
         amount: numericAmount,
         type: type.value,
+        category: category.value,
         splitCount: validSplitCount
     };
 
     try {
         if (editingId !== null) {
-            // Update existing transaction in MongoDB
             const response = await fetch(`${API_URL}/${editingId}`, {
                 method: "PUT",
                 headers: { "Content-Type": "application/json" },
@@ -229,7 +254,6 @@ form.addEventListener("submit", async (event) => {
                 transactions[index] = updatedTransaction;
             }
         } else {
-            // Create new transaction in MongoDB
             const response = await fetch(API_URL, {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
@@ -252,7 +276,6 @@ form.addEventListener("submit", async (event) => {
     }
 });
 
-// Handles Delete (DELETE) and Edit (populate form) clicks on transaction items
 list.addEventListener("click", async (event) => {
     const deleteId = event.target.dataset.id;
     const editId = event.target.dataset.editId;
@@ -286,6 +309,7 @@ list.addEventListener("click", async (event) => {
         title.value = item.title;
         amount.value = item.amount;
         type.value = item.type;
+        category.value = item.category || "general";
         splitCount.value = item.splitCount || 1;
 
         formHeading.textContent = "Edit Transaction";
@@ -295,19 +319,26 @@ list.addEventListener("click", async (event) => {
     }
 });
 
-// Updates search filter as the user types
+// 7. Search & Filter Listeners
 searchInput.addEventListener("input", () => {
     searchQuery = searchInput.value;
     renderTransactions();
 });
 
-// Updates active category filter ("all", "income", "expense", "split")
 filterContainer.addEventListener("click", (event) => {
     if (event.target.dataset.filter) {
         activeFilter = event.target.dataset.filter;
+        filterContainer.querySelectorAll(".filter-btn").forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.filter === activeFilter);
+        });
         renderTransactions();
     }
 });
 
-// Initial data load when the page opens
+categoryFilter.addEventListener("change", () => {
+    activeCategory = categoryFilter.value;
+    renderTransactions();
+});
+
+// Initial load from backend
 fetchTransactions();
