@@ -1,5 +1,27 @@
 // Base URL for the SplitLedger backend REST API
-const API_URL = "http://localhost:3000/api/transactions";
+const API_BASE = "http://localhost:3000";
+const API_URL = `${API_BASE}/api/transactions`;
+
+// Auth guard: token nahi hai toh seedha login page par bhejo
+const token = localStorage.getItem("token");
+if (!token) {
+    window.location.href = "login.html";
+}
+
+function getAuthHeaders(includeJson = false) {
+    const headers = {
+        Authorization: `Bearer ${token}`
+    };
+    if (includeJson) {
+        headers["Content-Type"] = "application/json";
+    }
+    return headers;
+}
+
+function handleUnauthorized() {
+    localStorage.removeItem("token");
+    window.location.href = "login.html";
+}
 
 // 1. DOM Element References
 const form = document.querySelector("form");
@@ -25,6 +47,13 @@ const netBalanceInd = document.querySelector("#net-balance");
 const modal = document.querySelector("#transaction-modal");
 const openModalBtn = document.querySelector("#open-modal-btn");
 const closeModalBtn = document.querySelector("#close-modal-btn");
+
+const logoutBtn = document.querySelector("#logout-btn");
+
+logoutBtn?.addEventListener("click", () => {
+    localStorage.removeItem("token");
+    window.location.href = "login.html";
+});
 
 // 2. Application State
 let transactions = [];
@@ -194,11 +223,22 @@ function closeModal() {
 
 // 6. Backend API Operations (GET, POST, PUT, DELETE)
 async function fetchTransactions() {
+    if (!token) return;
+
     try {
-        const response = await fetch(API_URL);
+        const response = await fetch(API_URL, {
+            headers: getAuthHeaders()
+        });
+
+        if (response.status === 401) {
+            handleUnauthorized();
+            return;
+        }
+
         if (!response.ok) {
             throw new Error("Failed to load transactions");
         }
+
         transactions = await response.json();
         refreshApp();
     } catch (error) {
@@ -240,9 +280,14 @@ form.addEventListener("submit", async (event) => {
         if (editingId !== null) {
             const response = await fetch(`${API_URL}/${editingId}`, {
                 method: "PUT",
-                headers: { "Content-Type": "application/json" },
+                headers: getAuthHeaders(true),
                 body: JSON.stringify(payload)
             });
+
+            if (response.status === 401) {
+                handleUnauthorized();
+                return;
+            }
 
             if (!response.ok) {
                 throw new Error("Failed to update transaction");
@@ -256,9 +301,14 @@ form.addEventListener("submit", async (event) => {
         } else {
             const response = await fetch(API_URL, {
                 method: "POST",
-                headers: { "Content-Type": "application/json" },
+                headers: getAuthHeaders(true),
                 body: JSON.stringify(payload)
             });
+
+            if (response.status === 401) {
+                handleUnauthorized();
+                return;
+            }
 
             if (!response.ok) {
                 throw new Error("Failed to create transaction");
@@ -283,8 +333,14 @@ list.addEventListener("click", async (event) => {
     if (deleteId) {
         try {
             const response = await fetch(`${API_URL}/${deleteId}`, {
-                method: "DELETE"
+                method: "DELETE",
+                headers: getAuthHeaders()
             });
+
+            if (response.status === 401) {
+                handleUnauthorized();
+                return;
+            }
 
             if (!response.ok) {
                 throw new Error("Failed to delete transaction");
@@ -341,4 +397,6 @@ categoryFilter.addEventListener("change", () => {
 });
 
 // Initial load from backend
-fetchTransactions();
+if (token) {
+    fetchTransactions();
+}
