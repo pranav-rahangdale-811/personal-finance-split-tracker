@@ -83,8 +83,8 @@ authForm.addEventListener("submit", async (e) => {
         toggleModeBtn.textContent = "CREATE ACCOUNT";
         nameField.style.display = "none";
         passwordInput.value = "";
-        showError("Account created. Ab email aur password se login karo.");
+        showError("Account created. Please log in with your email and password.");
     } catch (err) {
-        showError("Server se connect nahi ho paaya. Backend chal raha hai?");
+        showError("Could not connect to the server. Please check if the backend is running.");
     }
 });
