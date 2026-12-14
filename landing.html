@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LEDGER — Personal Finance &amp; Split Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Clash+Display:wght@700&family=Satoshi:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header class="nav-bar">
+        <div class="nav-inner">
+            <div class="brand-wrap">
+                <div class="echo-stack" aria-label="LEDGER">
+                    <span class="echo-layer echo-4" aria-hidden="true">LEDGER</span>
+                    <span class="echo-layer echo-3" aria-hidden="true">LEDGER</span>
+                    <span class="echo-layer echo-2" aria-hidden="true">LEDGER</span>
+                    <span class="echo-layer echo-1" aria-hidden="true">LEDGER</span>
+                    <h1 class="echo-main">LEDGER</h1>
+                </div>
+                <span class="sub-label">PERSONAL &amp; SPLIT EXPENSES</span>
+            </div>
+
+            <div class="nav-actions">
+                <button type="button" id="open-auth-modal" class="pill-btn">LOGIN / SIGNUP</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="page-wrap">
+        <section class="panel" style="padding: 36px 28px; margin-top: 16px;">
+            <span class="muted-tag">PROJECT INTRO</span>
+            <h2 style="margin: 12px 0; font-size: 2rem;">Track Personal Income, Expenses &amp; Split Bills.</h2>
+            <p style="max-width: 640px; line-height: 1.6; margin-bottom: 24px;">
+                LEDGER is a full-stack finance tracker built with Node.js, Express, MongoDB, and Chart.js. Log transactions, calculate per-person split shares, filter by category or type, and keep your data secured with JWT authentication.
+            </p>
+            <button type="button" id="hero-auth-btn" class="pill-btn">GET STARTED</button>
+        </section>
+    </main>
+
+    <div id="auth-modal" class="modal-backdrop hidden">
+        <div class="modal-card">
+            <div class="modal-head">
+                <h2 id="auth-heading">LOGIN</h2>
+                <button type="button" id="close-auth-modal" class="close-btn" aria-label="Close">&times;</button>
+            </div>
+
+            <form id="auth-form" class="modal-form">
+                <div id="auth-name-field" class="field full" style="display: none;">
+                    <label for="auth-name">NAME</label>
+                    <input type="text" id="auth-name" class="sharp-input" placeholder="Your name">
+                </div>
+
+                <div class="field full">
+                    <label for="auth-email">EMAIL</label>
+                    <input type="email" id="auth-email" class="sharp-input" placeholder="you@example.com" required>
+                </div>
+
+                <div class="field full">
+                    <label for="auth-password">PASSWORD</label>
+                    <input type="password" id="auth-password" class="sharp-input" placeholder="••••••••" required>
+                </div>
+
+                <p id="auth-error" class="full" style="display: none;"></p>
+
+                <div class="modal-actions full">
+                    <button type="button" id="toggle-auth-mode" class="ghost-btn">CREATE ACCOUNT</button>
+                    <button type="submit" id="auth-submit-btn" class="pill-btn">LOGIN</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="landing.js"></script>
+</body>
+</html>

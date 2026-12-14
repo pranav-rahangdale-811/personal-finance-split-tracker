@@ -5,7 +5,7 @@ const API_URL = `${API_BASE}/api/transactions`;
 // Auth guard: token nahi hai toh seedha login page par bhejo
 const token = localStorage.getItem("token");
 if (!token) {
-    window.location.href = "login.html";
+    window.location.href = "landing.html";
 }
 
 function getAuthHeaders(includeJson = false) {
@@ -20,7 +20,7 @@ function getAuthHeaders(includeJson = false) {
 
 function handleUnauthorized() {
     localStorage.removeItem("token");
-    window.location.href = "login.html";
+    window.location.href = "landing.html";
 }
 
 // 1. DOM Element References
@@ -52,7 +52,7 @@ const logoutBtn = document.querySelector("#logout-btn");
 
 logoutBtn?.addEventListener("click", () => {
     localStorage.removeItem("token");
-    window.location.href = "login.html";
+    window.location.href = "landing.html";
 });
 
 // 2. Application State
