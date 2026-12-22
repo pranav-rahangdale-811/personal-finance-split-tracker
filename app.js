@@ -1,13 +1,13 @@
-// Base URL for the SplitLedger backend REST API
-const API_BASE = "http://localhost:3000";
+// Base URL for the SplitLedger backend REST API (supports optional config override)
+const API_BASE = window.APP_CONFIG?.API_BASE || "";
 const API_URL = `${API_BASE}/api/transactions`;
 
-// Auth guard: token nahi hai toh seedha login page par bhejo
 const token = localStorage.getItem("token");
 if (!token) {
     window.location.href = "landing.html";
 }
 
+// Builds authorization headers for protected API calls and optional JSON content type
 function getAuthHeaders(includeJson = false) {
     const headers = {
         Authorization: `Bearer ${token}`
@@ -18,6 +18,7 @@ function getAuthHeaders(includeJson = false) {
     return headers;
 }
 
+// Clears the stored session token and redirects unauthenticated users to the landing page
 function handleUnauthorized() {
     localStorage.removeItem("token");
     window.location.href = "landing.html";
@@ -64,6 +65,7 @@ let searchQuery = "";
 let financeChart = null;
 
 // 3. Summary Cards & Monochrome Theme Chart
+// Initializes or updates the doughnut chart comparing total income and expense
 function renderFinanceChart(totalIncome, totalExpense) {
     const chartCanvas = document.querySelector("#finance-chart");
     if (!chartCanvas || typeof Chart === "undefined") return;
@@ -128,6 +130,7 @@ function renderFinanceChart(totalIncome, totalExpense) {
     financeChart.update();
 }
 
+// Calculates split-aware income, expense, and net balance totals and syncs the chart
 function updateSummary() {
     let totalIncome = 0;
     let totalExpense = 0;
@@ -149,6 +152,7 @@ function updateSummary() {
 }
 
 // 4. List Rendering with Type, Split, Category & Search Filters
+// Renders filtered transaction rows and action buttons into the list container
 function renderTransactions() {
     list.innerHTML = "";
 
@@ -196,12 +200,14 @@ function renderTransactions() {
     });
 }
 
+// Re-renders both summary cards/chart and the transaction list
 function refreshApp() {
     updateSummary();
     renderTransactions();
 }
 
 // 5. Modal & Form Reset Helpers
+// Resets edit state and restores default form labels and button visibility
 function cancelEditing() {
     editingId = null;
     form.reset();
@@ -212,16 +218,19 @@ function cancelEditing() {
     cancelBtn.style.display = "none";
 }
 
+// Displays the transaction modal dialog
 function openModal() {
     modal.classList.remove("hidden");
 }
 
+// Hides the transaction modal dialog and resets any active edit state
 function closeModal() {
     modal.classList.add("hidden");
     cancelEditing();
 }
 
 // 6. Backend API Operations (GET, POST, PUT, DELETE)
+// Fetches all transactions for the authenticated user and refreshes the UI
 async function fetchTransactions() {
     if (!token) return;
 
@@ -236,13 +245,17 @@ async function fetchTransactions() {
         }
 
         if (!response.ok) {
-            throw new Error("Failed to load transactions");
+            throw new Error(`Failed to load transactions (HTTP ${response.status})`);
         }
 
         transactions = await response.json();
         refreshApp();
     } catch (error) {
         console.error("Failed to fetch transactions:", error.message);
+        list.innerHTML = "";
+        const statusItem = document.createElement("li");
+        statusItem.textContent = `Unable to load transactions (${error.message}). Check backend server.`;
+        list.appendChild(statusItem);
     }
 }
 
@@ -290,7 +303,7 @@ form.addEventListener("submit", async (event) => {
             }
 
             if (!response.ok) {
-                throw new Error("Failed to update transaction");
+                throw new Error(`Failed to update transaction (HTTP ${response.status})`);
             }
 
             const updatedTransaction = await response.json();
@@ -311,7 +324,7 @@ form.addEventListener("submit", async (event) => {
             }
 
             if (!response.ok) {
-                throw new Error("Failed to create transaction");
+                throw new Error(`Failed to create transaction (HTTP ${response.status})`);
             }
 
             const savedTransaction = await response.json();
@@ -322,13 +335,16 @@ form.addEventListener("submit", async (event) => {
         closeModal();
     } catch (error) {
         console.error("Error saving transaction:", error.message);
-        alert("Could not save transaction to the server.");
+        alert(`Could not save transaction to the server (${error.message}).`);
     }
 });
 
 list.addEventListener("click", async (event) => {
-    const deleteId = event.target.dataset.id;
-    const editId = event.target.dataset.editId;
+    const clickedButton = event.target.closest("button");
+    if (!clickedButton) return;
+
+    const deleteId = clickedButton.dataset.id;
+    const editId = clickedButton.dataset.editId;
 
     if (deleteId) {
         try {
@@ -343,7 +359,7 @@ list.addEventListener("click", async (event) => {
             }
 
             if (!response.ok) {
-                throw new Error("Failed to delete transaction");
+                throw new Error(`Failed to delete transaction (HTTP ${response.status})`);
             }
 
             transactions = transactions.filter((item) => (item._id || item.id) !== deleteId);
@@ -353,7 +369,7 @@ list.addEventListener("click", async (event) => {
             refreshApp();
         } catch (error) {
             console.error("Error deleting transaction:", error.message);
-            alert("Could not delete transaction from the server.");
+            alert(`Could not delete transaction from the server (${error.message}).`);
         }
     }
 
@@ -382,8 +398,9 @@ searchInput.addEventListener("input", () => {
 });
 
 filterContainer.addEventListener("click", (event) => {
-    if (event.target.dataset.filter) {
-        activeFilter = event.target.dataset.filter;
+    const filterBtn = event.target.closest("[data-filter]");
+    if (filterBtn) {
+        activeFilter = filterBtn.dataset.filter;
         filterContainer.querySelectorAll(".filter-btn").forEach((btn) => {
             btn.classList.toggle("active", btn.dataset.filter === activeFilter);
         });
